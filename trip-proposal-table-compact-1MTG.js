@@ -908,7 +908,8 @@ var TD='padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;color:#222;v
 var SUB='display:block;color:#777;font-size:11px;';
 function flightRowHTML(f,shade){
   var e=escHtml;
-  function place(p){return '<strong>'+e(p.code)+'</strong>'+(p.city||p.extra?'<span style="'+SUB+'">'+e(p.city)+(p.extra?' '+e(p.extra):'')+'</span>':'');}
+  // Place name instead of airport code (see resolveAirportNames); terminal underneath
+  function place(p){return '<strong>'+e(p.display||p.city||p.code)+'</strong>'+(p.extra?'<span style="'+SUB+'">'+e(p.extra)+'</span>':'');}
   var plus=f.days?' <span style="color:#DB504A;font-size:11px;font-weight:bold">'+(f.days>0?'+':'')+f.days+'</span>':'';
   var bg=shade?' bgcolor="#faf6ef" style="background:#faf6ef"':'';
   return '<tr'+bg+'>'
@@ -945,6 +946,7 @@ function buildFlightTables(doc,orig,pType,priceBelow){
       +[['Date',11],['Flight',19],['From',19],['To',19],['Departs',9],['Arrives',9],['Class / bags',14]].map(function(h){
         return '<td align="left" valign="top" bgcolor="#e6f0f1" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#e6f0f1;border-bottom:2px solid #005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#005561;text-align:left;white-space:nowrap"><font color="#005561" face="Arial, sans-serif"><b>'+h[0]+'</b></font></td>';
       }).join('')+'</tr>';
+    resolveAirportNames(flights);
     var body=flights.map(function(f,k){return flightRowHTML(f,k%2===1);}).join('');
     var row=doc.createElement('tr');
     row.innerHTML='<td style="padding:0"><table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;table-layout:fixed">'
@@ -972,6 +974,47 @@ function buildFlightTables(doc,orig,pType,priceBelow){
       }
     }
   });
+}
+
+// ── Airport names (1MTG) ─────────────────────────────────────────────────────
+// Cities with more than one main airport: the airport name is added when Sabre gives only the city.
+var MULTI_AIRPORT={
+  NRT:'Narita',HND:'Haneda',LHR:'Heathrow',LGW:'Gatwick',STN:'Stansted',LTN:'Luton',LCY:'City Airport',
+  CDG:'Charles de Gaulle|charles|gaulle',ORY:'Orly',JFK:'JFK|jfk|kennedy',LGA:'LaGuardia',EWR:'Newark',KIX:'Kansai',ITM:'Itami',
+  ICN:'Incheon',GMP:'Gimpo',PVG:'Pudong',SHA:'Hongqiao',PEK:'Capital',PKX:'Daxing',BKK:'Suvarnabhumi',DMK:'Don Mueang',
+  MXP:'Malpensa',LIN:'Linate',BGY:'Bergamo',FCO:'Fiumicino',CIA:'Ciampino',TPE:'Taoyuan',TSA:'Songshan',
+  IST:'Istanbul Airport',SAW:'Sabiha Gokcen|sabiha|gokcen',KUL:'KLIA|klia',SZB:'Subang',CGK:'Soekarno-Hatta|soekarno|hatta',HLP:'Halim',
+  IAD:'Dulles',DCA:'Reagan National|reagan|national',ORD:"O'Hare|hare|ohare",MDW:'Midway',IAH:'Intercontinental|intercontinental|bush',HOU:'Hobby',
+  DFW:'Fort Worth',DAL:'Love Field',GRU:'Guarulhos',CGH:'Congonhas',ARN:'Arlanda',BMA:'Bromma',
+  AVV:'Avalon',WSI:'Western Sydney Intl|western'
+};
+function airportDisplay(p){
+  var city=(p.city||'').trim(),extra=MULTI_AIRPORT[p.code];
+  if(!city)return p.code; // Sabre gave no name: show the code rather than nothing
+  if(extra){
+    // Skip if Sabre's name already mentions the airport (any distinctive word, or an alternative name)
+    var have=' '+city.toLowerCase().replace(/[^a-z ]/g,' ')+' ',already=false;
+    // 'Display name|key|key': keys are the words that show Sabre already named the airport
+    var parts=extra.split('|'),keys=parts.length>1?parts.slice(1):parts[0].toLowerCase().split(/[\s-]+/);
+    keys.forEach(function(w){
+      w=w.toLowerCase().replace(/[^a-z]/g,'');
+      if(w.length>=3&&['airport','intl','international'].indexOf(w)===-1&&have.indexOf(' '+w+' ')!==-1)already=true;
+    });
+    if(!already)city=(p.code==='WSI'?'':city+' ')+extra.split('|')[0]; // WSI: 'Western Sydney Intl' already names the city
+  }
+  return city;
+}
+// Name every airport in the quote; two different airports never end up with the same name
+function resolveAirportNames(flights){
+  var byName={};
+  flights.forEach(function(f){[f.dep,f.arr].forEach(function(p){
+    p.display=airportDisplay(p);
+    var k=p.display.toLowerCase();
+    (byName[k]=byName[k]||{})[p.code]=true;
+  });});
+  flights.forEach(function(f){[f.dep,f.arr].forEach(function(p){
+    if(Object.keys(byName[p.display.toLowerCase()]).length>1&&p.display!==p.code)p.display+=' ('+p.code+')';
+  });});
 }
 
 // ── Table compact: every flight option in one table (1MTG) ───────────────────
@@ -1009,6 +1052,8 @@ function buildCompactFlightTable(doc,orig,pType){
     }
     groups.push({table:o.table,flights:flights,label:label,price:priceHtml});
   }
+  var allFlights=[];groups.forEach(function(g){allFlights=allFlights.concat(g.flights);});
+  resolveAirportNames(allFlights);
   var head=headRow([['Option',13],['Date',9],['Flight',15],['From',12],['To',12],['Departs',8],['Arrives',8],['Class / bags',11],['Price',12]]);
   var rows='';
   groups.forEach(function(g,gi){
@@ -1093,9 +1138,7 @@ function compactStay(doc,orig,pType,type){
     if(priceEl&&priceEl.style.display!=='none'&&priceEl.style.visibility!=='hidden'){
       var tmp=doc.createElement('div');tmp.innerHTML=priceEl.innerHTML;
       tmp.querySelectorAll('[style]').forEach(function(x){x.style.cssFloat='none';});
-      var note=txtById(orig,pType+'-'+num+'-'+type+'-rate-label');
-      if(/daily rate/i.test(note))note=note.replace(/daily rate/i,'Daily rate');
-      else note=''; // hotel "approximate total" wording dropped to keep it concise
+      var note=''; // total only: no daily rate or "approximate total" wording (kept concise)
       price=tmp.innerHTML+(note?'<span style="'+SUB+'font-weight:normal">'+e(note)+'</span>':'');
     }
     groups.push({table:visible[gi].table,items:items,label:label,price:price});
