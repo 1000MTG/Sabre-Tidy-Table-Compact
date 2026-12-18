@@ -941,9 +941,9 @@ function buildFlightTables(doc,orig,pType,priceBelow){
         flights.push(f);
       }
     }
-    var head='<tr bgcolor="#005561" style="background:#005561">'
+    var head='<tr bgcolor="#e6f0f1" style="background:#e6f0f1">'
       +[['Date',11],['Flight',19],['From',19],['To',19],['Departs',9],['Arrives',9],['Class / bags',14]].map(function(h){
-        return '<td align="left" valign="top" bgcolor="#005561" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left"><font color="#ffffff" face="Arial, sans-serif" style="color:#ffffff"><b style="color:#ffffff">'+h[0]+'</b></font></td>';
+        return '<td align="left" valign="top" bgcolor="#e6f0f1" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#e6f0f1;border-bottom:2px solid #005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#005561;text-align:left;white-space:nowrap"><font color="#005561" face="Arial, sans-serif"><b>'+h[0]+'</b></font></td>';
       }).join('')+'</tr>';
     var body=flights.map(function(f,k){return flightRowHTML(f,k%2===1);}).join('');
     var row=doc.createElement('tr');
@@ -1009,7 +1009,7 @@ function buildCompactFlightTable(doc,orig,pType){
     }
     groups.push({table:o.table,flights:flights,label:label,price:priceHtml});
   }
-  var head=headRow([['Option',13],['Date',9],['Flight',17],['From',12],['To',12],['Departs',7],['Arrives',7],['Class / bags',11],['Price',12]]);
+  var head=headRow([['Option',13],['Date',9],['Flight',15],['From',12],['To',12],['Departs',8],['Arrives',8],['Class / bags',11],['Price',12]]);
   var rows='';
   groups.forEach(function(g,gi){
     var shade=gi%2===1,n=g.flights.length;
@@ -1132,8 +1132,9 @@ function compactStay(doc,orig,pType,type){
 // Same look as the flight tables: green column headings, one row per hotel or car,
 // and the price (with Sabre's rate note) underneath.
 function headRow(cols){
-  return '<tr bgcolor="#005561" style="background:#005561">'+cols.map(function(h){
-    return '<td align="left" valign="top" bgcolor="#005561" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left"><font color="#ffffff" face="Arial, sans-serif" style="color:#ffffff"><b style="color:#ffffff">'+h[0]+'</b></font></td>';
+  // Pale teal with dark text: still readable if Outlook web strips text colour on paste
+  return '<tr bgcolor="#e6f0f1" style="background:#e6f0f1">'+cols.map(function(h){
+    return '<td align="left" valign="top" bgcolor="#e6f0f1" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#e6f0f1;border-bottom:2px solid #005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#005561;text-align:left;white-space:nowrap"><font color="#005561" face="Arial, sans-serif"><b>'+h[0]+'</b></font></td>';
   }).join('')+'</tr>';
 }
 function titleCase(t){return (t||'').toLowerCase().replace(/(^|[\s,\/(-])([a-z])/g,function(m,a,b){return a+b.toUpperCase();});}
