@@ -596,9 +596,10 @@ function buildNormalRows(){
          +'<input type="checkbox" class="ct-hp" title="Hide price" data-hpf="'+o.key+'">'
          +'<span class="ct-hpl">hide</span>'
          +(isAir?'<input type="checkbox" class="ct-chg" title="Change option" data-cgf="'+o.key+'">'
-           +'<span class="ct-hpl">chg</span>'
-           +'<input type="checkbox" class="ct-alt" title="Alternative option" data-alf="'+o.key+'">'
-           +'<span class="ct-hpl">alt</span>':'')
+           +'<span class="ct-hpl">chg</span>':'')
+         // Alternative tag: flights, hotels and cars
+         +'<input type="checkbox" class="ct-alt" title="Alternative option" data-alf="'+o.key+'">'
+         +'<span class="ct-hpl">alt</span>'
         :'')
       +'</div>';
   }).join('');
@@ -942,7 +943,7 @@ function buildFlightTables(doc,orig,pType,priceBelow){
     }
     var head='<tr bgcolor="#005561" style="background:#005561">'
       +[['Date',11],['Flight',19],['From',19],['To',19],['Departs',9],['Arrives',9],['Class / bags',14]].map(function(h){
-        return '<th align="left" width="'+h[1]+'%" style="width:'+h[1]+'%;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left">'+h[0]+'</th>';
+        return '<td align="left" valign="top" bgcolor="#005561" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left"><font color="#ffffff" face="Arial, sans-serif" style="color:#ffffff"><b style="color:#ffffff">'+h[0]+'</b></font></td>';
       }).join('')+'</tr>';
     var body=flights.map(function(f,k){return flightRowHTML(f,k%2===1);}).join('');
     var row=doc.createElement('tr');
@@ -1041,7 +1042,7 @@ function buildCompactFlightTable(doc,orig,pType){
 function sectionHeading(title,range){
   return '<tr><td bgcolor="#EEEEEE" style="background:#EEEEEE;padding:7px 10px;border-bottom:1px solid #E5E5E5;font-family:Arial,sans-serif">'
     +'<strong style="font-size:15px;color:#005561">'+escHtml(title)+'</strong>'
-    +(range?'<span style="font-size:12px;color:#666;padding-left:10px">'+escHtml(range)+'</span>':'')+'</td></tr>';
+    +(range?'&nbsp;&nbsp;&nbsp;&nbsp;<span style="font-size:12px;color:#666">'+escHtml(range)+'</span>':'')+'</td></tr>'; // &nbsp; spacing survives Outlook
 }
 
 // ── Table compact: hotels and cars, one table each, price in the last column ──
@@ -1132,7 +1133,7 @@ function compactStay(doc,orig,pType,type){
 // and the price (with Sabre's rate note) underneath.
 function headRow(cols){
   return '<tr bgcolor="#005561" style="background:#005561">'+cols.map(function(h){
-    return '<th align="left" width="'+h[1]+'%" style="width:'+h[1]+'%;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left">'+h[0]+'</th>';
+    return '<td align="left" valign="top" bgcolor="#005561" width="'+h[1]+'%" style="width:'+h[1]+'%;background:#005561;padding:7px 8px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#ffffff;text-align:left"><font color="#ffffff" face="Arial, sans-serif" style="color:#ffffff"><b style="color:#ffffff">'+h[0]+'</b></font></td>';
   }).join('')+'</tr>';
 }
 function titleCase(t){return (t||'').toLowerCase().replace(/(^|[\s,\/(-])([a-z])/g,function(m,a,b){return a+b.toUpperCase();});}
@@ -1378,7 +1379,8 @@ function runTidy(mode){
     if(titleEl&&titleEl.querySelector('strong')){
       var chip=doc.createElement('span');
       chip.style.cssText='display:inline-block;background:#005561;color:#fff;border:1px solid #005561;border-radius:3px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:8px;vertical-align:middle;white-space:nowrap;';
-      chip.textContent='Alternative';
+      chip.innerHTML='<font color="#ffffff" style="color:#ffffff">Alternative</font>'; // white text Outlook keeps
+      chip.setAttribute('bgcolor','#005561');
       titleEl.querySelector('strong').appendChild(chip);
     }
   });
